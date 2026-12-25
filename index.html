@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>DeepDrift: spot unusual computer activity and see why</title>
+<meta name="description" content="A small neural network trains in your browser on normal computer activity, then flags what does not fit and shows which signal gave it away.">
+<meta property="og:title" content="DeepDrift"><meta property="og:description" content="A neural network that trains in your browser, flags unusual computer activity and shows why.">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header><div class="wrap"><h1>DeepDrift</h1><p>A neural network learns what normal computer activity looks like, right here in your browser. Then it flags what doesn't fit and shows which signal gave it away.</p></div></header>
+<main class="wrap">
+  <section aria-labelledby="hR"><div class="bar" style="justify-content:space-between"><h2 id="hR">How well it works</h2><button id="again">Train again on new data</button></div>
+    <p id="state" role="status">Training…</p><div class="facts" id="facts"></div>
+    <div class="two"><div class="stack"><figure style="margin:0;display:grid;gap:8px"><div class="key"><span><i style="background:var(--one)"></i>Normal events</span><span><i style="background:var(--two)"></i>Attack events</span></div><div id="hist"></div></figure>
+      <label><span>False alarms allowed: <b id="farV" style="color:var(--ink)"></b></span><input type="range" id="far" min="0.2" max="5" step="0.1" value="1"></label><p class="mute">The cut-off is set on held-back normal events, never on the test events.</p></div>
+      <div><h3>Attacks caught</h3><table><thead><tr><th>Attack</th><th class="n">DeepDrift</th><th class="n">Simple rule</th></tr></thead><tbody id="cmp"></tbody></table><p class="mute" style="margin-top:8px">The simple rule flags an event when any single value is far from average, with the same false-alarm limit.</p></div></div></section>
+  <section aria-labelledby="hT"><h2 id="hT">Try an event</h2><div class="two"><div class="stack" style="gap:14px"><div class="bar" id="presets"></div><div id="sliders" class="stack" style="gap:12px"></div></div><div class="stack" style="gap:12px" id="verdict" aria-live="polite"></div></div></section>
+  <section aria-labelledby="hL"><h2 id="hL">Flagged events</h2><p>Up to six of each kind, highest drift first. Choose one to load it above.</p><div class="scroll"><table><thead><tr><th>What it really was</th><th class="n">Drift</th><th>Main reason</th><th class="n">Entropy</th><th class="n">CPU %</th><th class="n">Network KB</th><th class="n">Logins</th></tr></thead><tbody id="flag"></tbody></table></div></section>
+  <section aria-labelledby="hO"><h2 id="hO">Use your own data</h2><p>Two CSV files with the columns <span class="mono">entropy, cpu, net, logins</span>. The first should hold only normal activity, at least 200 rows. Files stay on this device.</p>
+    <div class="bar"><label>1. Normal activity<input type="file" id="fNorm" accept=".csv,.tsv,.txt"></label><label>2. Activity to check<input type="file" id="fTest" accept=".csv,.tsv,.txt" disabled></label><button id="sample">Download example files</button><button id="save" hidden>Save results</button></div><p id="own" role="status"></p></section>
+</main>
+<footer class="wrap"><p>The events on this page are made up, so these scores show how the method behaves. They are not proof that it would catch real attacks.</p><p>Built by Yashwanth Gowda. <a href="https://github.com/yashwanthgowdanm/DeepDrift-EDR">Source code</a></p></footer>
+<script src="js/engine.js"></script><script src="js/csv.js"></script><script src="js/ui.js"></script><script src="js/app.js"></script>
+</body>
+</html>

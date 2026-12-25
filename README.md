@@ -1,58 +1,42 @@
-# DeepDrift: Explainable AI for Zero-Day Threat Detection
+# DeepDrift
 
-![Python](https://img.shields.io/badge/Python-3.8%2B-blue)
-![TensorFlow](https://img.shields.io/badge/TensorFlow-2.x-orange)
-![License](https://img.shields.io/badge/License-MIT-green)
-![Status](https://img.shields.io/badge/Status-Prototype-yellow)
+A small neural network learns what normal computer activity looks like, flags what doesn't fit, and shows which signal gave it away.
 
-**DeepDrift** is a next-generation Endpoint Detection and Response (EDR) engine powered by **Unsupervised Deep Learning**. 
+**Live demo:** https://yashwanthgowdanm.github.io/DeepDrift-EDR/ (trains in your browser in about a second)
 
-Unlike traditional antivirus tools that rely on known signatures, DeepDrift learns the "baseline" of normal endpoint behavior. It detects **Zero-Day attacks**, **Ransomware**, and **Data Exfiltration** by identifying "Drift"—statistically significant deviations in telemetry patterns.
+![Drift scores for normal and attack events](deepdrift.png)
 
-Crucially, DeepDrift includes an **Explainable AI (XAI)** module that tells security analysts *exactly why* an alert was triggered (e.g., "High File Entropy" vs "Abnormal Network Volume"), solving the "Black Box" problem of AI in security.
+## How it works
 
----
+1. **Learn.** A 4-8-2-8-4 autoencoder trains on normal events only: file entropy, CPU, network volume and logins. The two-value middle layer forces it to learn how the signals move together.
+2. **Score.** Each new event is rebuilt from that middle layer. The rebuild error is its drift score.
+3. **Decide.** The cut-off is set on held-back normal events, to allow about 1% false alarms.
+4. **Explain.** Each signal's share of the error shows why an event was flagged.
 
-## 📊 Dashboard & Results
+## Results on synthetic data
 
-### Key Metrics (Synthetic Test)
-| Metric | Score | Significance |
-| :--- | :--- | :--- |
-| **ROC-AUC** | **1.00** | Perfect separation of attack vs. normal traffic. |
-| **Precision** | **1.00** | Zero False Positives in the test environment. |
-| **Recall** | **0.68** | Detects major threats while ignoring minor noise. |
+`python deepdrift.py`, seed 42:
 
----
+| | |
+|---|---|
+| Ransomware, bulk theft and slow theft caught | 100% each (100 events per type) |
+| False alarms | 1.0% of 2,000 normal events |
+| AUC | 1.000 |
 
-## 🛡️ Key Features
+The website also compares the network with a simple rule that flags any single extreme value. Both catch ransomware and bulk theft. Only the network catches slow theft, where every value looks ordinary but the combination doesn't.
 
-* **🧠 Deep Autoencoder Architecture:** Uses a symmetric dense neural network (4-8-4-8-4 topology) to learn latent representations of benign behavior.
-* **📉 Reconstruction Error Analysis:** Anomalies are detected by measuring the Mean Squared Error (MSE) between the input telemetry and the model's reconstruction.
-* **🔍 Explainable AI (XAI):** breakdown of feature contribution (e.g., "This attack was flagged because File Entropy contributed 80% to the error score").
-* **🦠 Advanced Attack Simulation:** Includes synthetic data generators for:
-    * **Ransomware:** High File Entropy + High CPU Usage.
-    * **Exfiltration:** Abnormal Network Volume + Odd Login Times.
+**Limits.** All events are made up, and slow theft was designed to test this exact weakness. The scores show how the method behaves, not how it would do on a real network.
 
----
+## What changed from the first version
 
-## ⚙️ How It Works
+The first version reported 1.00 precision and 0.68 recall. That recall came from the cut-off, not the model: it flagged the top 5% of the test set (54 rows) while 80 rows were attacks, so recall could not pass 0.675. The scaler had also seen the attack data. Both are fixed, and `DeepDrift.pdf` describes the original version.
 
-1.  **Ingestion:** The system ingests 4-dimensional telemetry (File Entropy, CPU, Network Bytes, Login Count).
-2.  **Training (Baseline):** The Autoencoder trains **only** on normal data, learning to compress and reconstruct it perfectly.
-3.  **Detection (Drift):** When an attack occurs, the model fails to reconstruct the unfamiliar pattern, causing a spike in **Reconstruction Error**.
-4.  **Dynamic Thresholding:** A statistical threshold (95th percentile) automatically flags high-error events as anomalies.
+## Run it
 
----
-
-## 🚀 Installation & Usage
-
-### Prerequisites
-* Python 3.8+
-* TensorFlow / Keras
-* Pandas, NumPy, Scikit-Learn, Seaborn
-
-### Setup
 ```bash
-git clone [https://github.com/yashwanthgowdanm/DeepDrift-EDR.git](https://github.com/yashwanthgowdanm/DeepDrift-EDR.git)
-cd DeepDrift-EDR
-pip install -r requirements.txt
+pip install -r requirements.txt && python deepdrift.py   # TensorFlow version
+python3 -m http.server 8000                              # website, at http://localhost:8000
+node --test tests/*.test.cjs                             # also runs on every push
+```
+
+The website uses no libraries. `js/engine.js` holds the network and training code. You can train it on your own CSV files, which never leave the device. After changing files, bump `VERSION` in `sw.js`.
